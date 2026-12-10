@@ -185,18 +185,7 @@ public class StudentGradeTracker {
         }
 
         System.out.println("Category breakdown:");
-        for (int i = 0; i < Course.TYPES.length; i++) {
-            String category = Course.TYPES[i].getCategory();
-            String label = "  " + padRight(category, 9) + " (" + percent.format(Course.TYPES[i].getWeight()) + "): ";
-            int count = course.countInCategory(category);
-
-            if (count == 0) {
-                System.out.println(label + " no grades yet");
-            } else {
-                String average = padLeft(twoDecimals.format(course.getCategoryAverage(category)), 6);
-                System.out.println(label + average + "%  from " + count + " grade" + (count == 1 ? "" : "s"));
-            }
-        }
+        printCategoryAverages();
         System.out.println();
 
         double weighted = course.getWeightedAverage();
@@ -208,6 +197,22 @@ public class StudentGradeTracker {
         if (course.hasEmptyCategory()) {
             System.out.println("Note: categories with no grades are left out, and the other");
             System.out.println("      weights are scaled up so they still add up to 100%.");
+        }
+    }
+
+    // one line per category with its weight and average (used by Average and Statistics)
+    private void printCategoryAverages() {
+        for (int i = 0; i < Course.TYPES.length; i++) {
+            String category = Course.TYPES[i].getCategory();
+            String label = "  " + padRight(category, 9) + " (" + percent.format(Course.TYPES[i].getWeight()) + "): ";
+            int count = course.countInCategory(category);
+
+            if (count == 0) {
+                System.out.println(label + " no grades yet");
+            } else {
+                String average = padLeft(twoDecimals.format(course.getCategoryAverage(category)), 6);
+                System.out.println(label + average + "%  from " + count + " grade" + (count == 1 ? "" : "s"));
+            }
         }
     }
 
@@ -226,6 +231,10 @@ public class StudentGradeTracker {
                 + "  (" + lowest.getCategory() + " - " + lowest.getName() + ")");
         System.out.println("Range:         "
                 + oneDecimal.format(highest.getEffectiveScore() - lowest.getEffectiveScore()) + " points");
+        System.out.println();
+
+        System.out.println("Category averages:");
+        printCategoryAverages();
         System.out.println();
 
         System.out.println("Letter grade distribution:");
@@ -269,6 +278,13 @@ public class StudentGradeTracker {
                 item.setScore(input.readDouble("New score (0-100): ", GradedItem.MIN_SCORE, GradedItem.MAX_SCORE));
                 unsavedChanges = true;
                 System.out.println("Score changed from " + oldScore + " to " + item.getScore() + ".");
+
+                // homework can also have its late status fixed
+                if (item instanceof Homework) {
+                    Homework homework = (Homework) item;
+                    homework.setLate(input.readYesNo("Was it turned in late? (y/n): "));
+                    System.out.println("Now counts as " + homework.getEffectiveScore() + ".");
+                }
             }
             case 2 -> {
                 String newName = input.readName("New name: ", item.getName());
